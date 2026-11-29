@@ -9,9 +9,14 @@ import { parseVCards } from './vcard.js';
 import { listenOnce, stopListening, speak, stopSpeaking, unlockSpeech, recognitionSupported } from './speech.js';
 import { TRAINING_SENTENCES } from './training.js';
 import { capitalize } from './text.js';
+import { ask as askGemini } from './gemini.js';
 
 let S = loadState();
 const persist = () => saveState(S);
+
+// Gemini sohbet geçmişi (bağlam için son birkaç tur). Komutlar buraya girmez.
+let chatHistory = [];
+let aiBusy = false;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -100,6 +105,40 @@ function navigate(url) {
   window.location.href = url;
 }
 
+/** Gemini akıllı yanıtı açık ve anahtar girilmiş mi? */
+function aiReady() {
+  return !!(S.settings.ai && S.settings.geminiKey);
+}
+
+/** Soruyu Gemini'ye sorar, yanıtı yazıp seslendirir. Komutlar buraya değil, yerel çözücüye gider. */
+async function answerWithAI(question) {
+  if (aiBusy) return;
+  aiBusy = true;
+  setMode('thinking');
+  chatHistory.push({ role: 'user', text: question });
+  if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+  let res;
+  try {
+    res = await askGemini({
+      key: S.settings.geminiKey,
+      model: S.settings.geminiModel || undefined,
+      history: chatHistory,
+      onModel: (m) => { S.settings.geminiModel = m; persist(); },
+    });
+  } finally {
+    aiBusy = false;
+  }
+  if (res.error) {
+    chatHistory.pop();
+    if (res.error.code === 'abort') { setMode('idle'); return; }
+    const buttons = [h('a', { class: 'btn small', href: buildAction({ intent: 'search', platform: 'google', query: question }).url }, 'İnternette ara')];
+    if (res.error.code === 'key') buttons.unshift(h('button', { class: 'btn small primary', type: 'button', onclick: () => showView('settings') }, 'Anahtar ekle'));
+    return bot(res.error.message || 'Gemini yanıt veremedi.', { buttons });
+  }
+  chatHistory.push({ role: 'assistant', text: res.text });
+  return bot(res.text);
+}
+
 /** İşlemi çalıştırır: önce söyler, sonra ilgili uygulamayı açar. Düğme, otomatik açılmazsa diye durur. */
 async function run(action) {
   if (/^\s*(javascript|data|vbscript):/i.test(action.url)) return bot('Bu adres türü güvenlik nedeniyle açılamaz.');
@@ -117,7 +156,7 @@ function yesNoButtons() {
 
 const HELP = 'Şunları söyleyebilirsiniz: “Annemi ara”. “Ayşe\'ye mesaj gönder, yarın geliyorum”. '
   + '“WhatsApp\'tan Ahmet\'e yaz, neredesin”. “Instagram\'ı aç”. “YouTube\'da kedi videoları ara”. '
-  + '“Eczaneye yol tarifi ver”. “Saat kaç”.';
+  + '“Eczaneye yol tarifi ver”. “Saat kaç”. Akıllı yanıtlar açıksa her soruyu da sorabilirsiniz: “Yarın hava nasıl?”, “Zeytinyağı neden faydalı?”.';
 
 function confirmText(r) {
   const name = r.contact ? r.contact.name : r.number;
@@ -142,12 +181,15 @@ async function proceed(r) {
     case 'help': return bot(HELP);
     case 'cancel': return bot('Tamam.');
     case 'repeat': return bot(lastReply || 'Tekrar edecek bir şey yok.');
-    case 'unknown': {
-      const search = buildAction({ intent: 'search', platform: 'google', query: r.text });
+    case 'unknown':
+      if (aiReady()) return answerWithAI(r.text);
       return bot(`Bunu anlayamadım: “${r.text}”. Örnekler için “yardım” deyin.`, {
-        buttons: [h('a', { class: 'btn small', href: search.url }, 'İnternette ara')],
+        buttons: [h('a', { class: 'btn small', href: buildAction({ intent: 'search', platform: 'google', query: r.text }).url }, 'İnternette ara')],
       });
-    }
+    case 'search':
+      // Soru biçimindeki ("… nedir") aramaları, anahtar varsa Gemini yanıtlar; değilse internette arar.
+      if (r.ask && aiReady()) return answerWithAI(r.query);
+      break;
     default:
   }
 
@@ -319,7 +361,7 @@ $('#typed').addEventListener('submit', (e) => {
 });
 
 function renderWelcome() {
-  const examples = ['Annemi ara', 'Ayşe\'ye mesaj gönder yarın geliyorum', 'Instagram\'ı aç', 'YouTube\'da kedi videoları ara', 'Saat kaç'];
+  const examples = ['Annemi ara', 'Ayşe\'ye mesaj gönder yarın geliyorum', 'Instagram\'ı aç', 'YouTube\'da kedi videoları ara', 'Yarın hava nasıl', 'Saat kaç'];
   const steps = h('div', { class: 'card' },
     h('h2', {}, 'Hoş geldiniz'),
     h('p', {}, 'Mikrofona dokunun ve ne istediğinizi söyleyin. İlk kullanımda:'),
@@ -576,6 +618,25 @@ function renderSettings() {
     h('label', { for: 's-sms' }, 'Mesajı dokunmadan gönderen kestirmenin adı (gelişmiş)'), sms,
     h('p', { class: 'hint', style: 'margin-top:6px' }, 'Doldurursanız SMS\'ler Kestirmeler uygulamasındaki bu kestirmeye '
       + '“numara + alt satırda mesaj” olarak iletilir. Kurulumu README dosyasında anlatılır.'),
+  ));
+
+  // Akıllı yanıtlar (Gemini)
+  const gKey = h('input', {
+    id: 'g-key', type: 'password', value: S.settings.geminiKey, placeholder: 'AI… ile başlayan anahtar', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
+    onchange: (e) => { S.settings.geminiKey = e.target.value.trim(); S.settings.geminiModel = ''; persist(); },
+  });
+  root.append(h('div', { class: 'card' },
+    h('h2', {}, 'Akıllı yanıtlar (Gemini)'),
+    h('p', { class: 'hint' }, 'Açarsanız asistan, komut olmayan her soruya Google Gemini ile konuşarak cevap verir (Jarvis gibi). '
+      + 'Arama, mesaj, uygulama açma gibi komutlar yine telefonda, internetsiz çalışır.'),
+    toggle('ai', 'Akıllı yanıtları aç', 'Komut olmayan sorular Gemini\'ye sorulur.'),
+    h('label', { for: 'g-key' }, 'Ücretsiz Gemini API anahtarınız'), gKey,
+    h('div', { class: 'row', style: 'margin-top:8px' },
+      h('a', { class: 'btn small', href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Ücretsiz anahtar al'),
+      S.settings.geminiModel ? h('span', { class: 'pill' }, 'Model: ' + S.settings.geminiModel) : null,
+    ),
+    h('p', { class: 'hint', style: 'margin-top:10px' }, 'Anahtar yalnızca bu telefonda saklanır. Soru sorduğunuzda metniniz '
+      + 'doğrudan Google\'a gider; kişileriniz ve komutlarınız gönderilmez. Google ücretsiz kullanımda bir günlük sınır koyar.'),
   ));
 
   // Uygulamalar

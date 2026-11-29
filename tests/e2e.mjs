@@ -58,6 +58,16 @@ await page.addInitScript(() => {
   // Seslendirme testte anında bitsin.
   window.speechSynthesis.speak = (u) => setTimeout(() => u.onend && u.onend(), 0);
   window.prompt = () => window.__promptAnswer;
+  // Sahte Gemini: her isteğe sabit yanıt döndürür, istekleri kaydeder.
+  window.__gemini = [];
+  const realFetch = window.fetch;
+  window.fetch = async (url, opts) => {
+    if (typeof url === 'string' && url.includes('generativelanguage.googleapis.com')) {
+      window.__gemini.push({ url, body: opts && opts.body ? JSON.parse(opts.body) : null });
+      return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'İstanbul bugün parçalı bulutlu, on sekiz derece.' }] } }] }) };
+    }
+    return realFetch(url, opts);
+  };
 });
 
 await page.goto(base);
@@ -125,6 +135,21 @@ await type('saat kaç');
 assert.match(await lastBot(), /^Saat \d\d:\d\d\.$/);
 await type('abrakadabra');
 assert.match(await lastBot(), /anlayamadım/);
+
+// 6b) Gemini kapalıyken soru -> internet aramasına gider.
+await type('hava nasıl');
+assert.equal((await nav()).at(-1), 'https://www.google.com/search?q=' + encodeURIComponent('hava nasıl'));
+
+// 6c) Ayarlardan Gemini anahtarı gir, soru sor -> akıllı yanıt gelir, gezinme olmaz.
+await page.click('.tabs [data-view=settings]');
+await page.fill('#g-key', 'TEST-KEY');
+await page.locator('#g-key').blur();
+await page.click('.tabs [data-view=assistant]');
+const navCount = (await nav()).length;
+await type('İstanbul hava durumu nedir');
+assert.match(await lastBot(), /parçalı bulutlu/);
+assert.equal((await nav()).length, navCount); // internet araması açılmadı
+assert.ok((await page.evaluate(() => window.__gemini)).length >= 1);
 if (shot) await page.screenshot({ path: join(shot, '3-sohbet.png') });
 
 // 7) Düzeltme: yanlış anlaşılan cümle düzeltilince öğrenir ve komutu çalıştırır.

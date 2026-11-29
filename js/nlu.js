@@ -335,7 +335,7 @@ function parseOpen(toks, ctx, strict) {
 
 function parseQuestion(toks, p, text) {
   if (toks.some((t) => WORDS.wh.includes(t.key))) {
-    return { intent: 'search', platform: 'google', query: text.trim().replace(/[?.!]+$/, '') };
+    return { intent: 'search', platform: 'google', query: text.trim().replace(/[?.!]+$/, ''), ask: true };
   }
   return null;
 }

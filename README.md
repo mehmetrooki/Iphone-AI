@@ -63,6 +63,21 @@ Apple, iPhone'da uygulamaları birbirinden yalıtır. Bu, App Store'daki ücretl
 | "Saat kaç", "Bugün günlerden ne", "Yardım", "İptal" | Sesli yanıt |
 | Kendi cümleniz (Ayarlar → Özel komutlar) | Bir Kestirme çalıştırır |
 
+## Akıllı yanıtlar (Gemini) — Jarvis gibi
+
+Varsayılan olarak asistan komutları (arama, mesaj, uygulama açma) telefonda, internetsiz ve ücretsiz çalışır.
+İsterseniz, komut olmayan **her soruya** konuşarak cevap vermesi için Google Gemini'yi açabilirsiniz — tıpkı Jarvis gibi.
+
+1. **Ayarlar → Akıllı yanıtlar (Gemini)** bölümüne gidin.
+2. **Ücretsiz anahtar al**'a dokunup [aistudio.google.com/apikey](https://aistudio.google.com/apikey) adresinden
+   ücretsiz bir API anahtarı oluşturun ve kutuya yapıştırın.
+3. Artık "Yarın hava nasıl?", "Zeytinyağı neden faydalı?" gibi soruları da sorabilirsiniz.
+
+- Anahtar ve sohbet **yalnızca telefonunuzda** saklanır; soru metniniz doğrudan Google'a gider (kişileriniz ve
+  komutlarınız gönderilmez). Aradaki bir sunucumuz yoktur.
+- Google ücretsiz kullanımda günlük bir sınır koyar; dolarsa bir süre sonra yeniden çalışır.
+- Model adı zamanla değişebilir; uygulama uygun modeli Google'dan kendisi bulur, bir şey yapmanıza gerek yok.
+
 Asistan emin değilse önce sorar ("Sezer aransın mı?"); "evet" ya da "hayır" demeniz yeterli.
 
 ## Peltek konuşmaya nasıl uyum sağlıyor?
