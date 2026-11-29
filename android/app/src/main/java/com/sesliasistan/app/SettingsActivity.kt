@@ -45,28 +45,42 @@ class SettingsActivity : android.app.Activity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun header(t: String) = TextView(this).apply {
-        text = t; textSize = 19f; setTextColor(Color.WHITE); setPadding(0, dp(18), 0, dp(6))
+        text = t.uppercase(TR.LOCALE); textSize = 14f; setTextColor(Ui.ACCENT); setPadding(0, dp(20), 0, dp(6))
+        typeface = android.graphics.Typeface.MONOSPACE; letterSpacing = 0.12f
     }
     private fun hint(t: String) = TextView(this).apply {
-        text = t; textSize = 13f; setTextColor(Color.parseColor("#9fb0c0")); setPadding(0, 0, 0, dp(6))
+        text = t; textSize = 13f; setTextColor(Ui.MUTED); setPadding(0, 0, 0, dp(6))
     }
     private fun check(label: String, initial: Boolean, onChange: (Boolean) -> Unit) = CheckBox(this).apply {
-        text = label; setTextColor(Color.WHITE); isChecked = initial
+        text = label; setTextColor(Ui.INK); isChecked = initial
         setOnCheckedChangeListener { _, b -> onChange(b) }
     }
     private fun field(initial: String, hintText: String, password: Boolean = false): EditText = EditText(this).apply {
-        setText(initial); hint = hintText; setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#9fb0c0"))
+        setText(initial); hint = hintText; setTextColor(Ui.INK); setHintTextColor(Ui.MUTED)
+        background = Ui.pill(this@SettingsActivity, Ui.PANEL, Ui.PANEL_BORDER, 20f)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
         if (password) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    }
+    private fun btn(label: String, primary: Boolean = false, onClick: () -> Unit) = TextView(this).apply {
+        text = label; textSize = 15f; gravity = android.view.Gravity.CENTER
+        setTextColor(if (primary) Ui.BG0 else Ui.INK)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        background = if (primary) Ui.primaryButton(this@SettingsActivity) else Ui.pill(this@SettingsActivity, Ui.PANEL, Ui.PANEL_BORDER)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(8)
+        layoutParams = lp
+        setOnClickListener { onClick() }
     }
 
     private fun buildUi(): View {
         val scroll = ScrollView(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0f1720"))
+            background = Ui.screenBackground()
             setPadding(dp(16), dp(20), dp(16), dp(32))
         }
-        root.addView(TextView(this).apply { text = "Ayarlar"; textSize = 24f; setTextColor(Color.WHITE) })
+        root.addView(TextView(this).apply { text = "AYARLAR"; textSize = 22f; setTextColor(Ui.INK); typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD); letterSpacing = 0.2f })
 
         // Tercihler
         root.addView(header("Tercihler"))
@@ -85,20 +99,14 @@ class SettingsActivity : android.app.Activity() {
         root.addView(check("Akıllı yanıtları aç", store.aiOn) { store.aiOn = it })
         val gkey = field(store.geminiKey, "AI… ile başlayan anahtar", password = true)
         root.addView(gkey)
-        root.addView(Button(this).apply {
-            text = "Ücretsiz anahtar al"
-            setOnClickListener { open("https://aistudio.google.com/apikey") }
-        })
+        root.addView(btn("Ücretsiz anahtar al") { open("https://aistudio.google.com/apikey") })
 
         // Bildirim okuma
         root.addView(header("Bildirimleri okuma"))
         root.addView(hint("Önce bildirim erişimine izin verin, sonra okunacak uygulamaları seçin. İsterseniz yalnızca " +
             "belirli kişiler okunsun diye alttaki kutuya kişi adları yazın (virgülle)."))
         root.addView(check("Bildirim okumayı aç", store.notifyEnabled) { store.notifyEnabled = it })
-        root.addView(Button(this).apply {
-            text = "Bildirim erişimi ver"
-            setOnClickListener { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) {} }
-        })
+        root.addView(btn("Bildirim erişimi ver", true) { try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) {} })
         root.addView(hint("Yalnızca şu kişiler (boş = seçili uygulamaların hepsi):"))
         val notifyContacts = field(store.notifyContacts.joinToString(", "), "ör. Ahmet, Ayşe")
         root.addView(notifyContacts)
@@ -107,7 +115,7 @@ class SettingsActivity : android.app.Activity() {
         for (app in Device.readApps(this)) {
             if (app.pkg == packageName) continue
             root.addView(CheckBox(this).apply {
-                text = app.label; setTextColor(Color.WHITE); isChecked = selected.contains(app.pkg)
+                text = app.label; setTextColor(Ui.INK); isChecked = selected.contains(app.pkg)
                 setOnCheckedChangeListener { _, b ->
                     if (b) selected.add(app.pkg) else selected.remove(app.pkg)
                     store.notifyApps = HashSet(selected)
@@ -118,32 +126,24 @@ class SettingsActivity : android.app.Activity() {
         // Ses eğitimi
         root.addView(header("Ses eğitimi"))
         root.addView(hint("Aşağıdaki cümleyi okuyun; asistan sizin söyleyişinizi öğrenir ve komutları daha iyi anlar."))
-        trainLabel = TextView(this).apply { textSize = 17f; setTextColor(Color.WHITE) }
-        trainResult = TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#9fb0c0")) }
+        trainLabel = TextView(this).apply { textSize = 17f; setTextColor(Ui.INK) }
+        trainResult = TextView(this).apply { textSize = 14f; setTextColor(Ui.ACCENT) }
         updateTrainLabel()
         root.addView(trainLabel)
-        root.addView(Button(this).apply { text = "🎤 Dinle ve oku"; setOnClickListener { recordTraining() } })
+        root.addView(btn("🎤 Dinle ve oku", true) { recordTraining() })
         root.addView(trainResult)
 
         // Kaydet
         root.addView(header("Pil"))
         root.addView(hint("“Loki” arka planda sürekli dinleyebilsin diye uygulamayı pil kısıtlamasından çıkarın."))
-        root.addView(Button(this).apply {
-            text = "Pil optimizasyonundan çıkar"
-            setOnClickListener {
-                try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
-            }
-        })
+        root.addView(btn("Pil optimizasyonundan çıkar") { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {} })
 
-        root.addView(Button(this).apply {
-            text = "Kaydet"
-            setOnClickListener {
-                store.wakeWord = wake.text.toString()
-                store.countryCode = cc.text.toString()
-                store.geminiKey = gkey.text.toString()
-                store.notifyContacts = notifyContacts.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                finish()
-            }
+        root.addView(btn("Kaydet", true) {
+            store.wakeWord = wake.text.toString()
+            store.countryCode = cc.text.toString()
+            store.geminiKey = gkey.text.toString()
+            store.notifyContacts = notifyContacts.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            finish()
         })
         scroll.addView(root)
         return scroll

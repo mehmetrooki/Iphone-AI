@@ -3,13 +3,15 @@ package com.sesliasistan.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -24,8 +26,8 @@ class MainActivity : android.app.Activity() {
     private lateinit var statusView: TextView
     private lateinit var chat: LinearLayout
     private lateinit var chatScroll: ScrollView
-    private lateinit var micBtn: Button
-    private lateinit var wakeBtn: Button
+    private lateinit var orb: OrbView
+    private lateinit var wakeBtn: TextView
     private lateinit var confirmBar: LinearLayout
     private lateinit var input: EditText
 
@@ -63,7 +65,8 @@ class MainActivity : android.app.Activity() {
     override fun onResume() {
         super.onResume()
         reloadData()
-        wakeBtn.text = if (store.wakeEnabled) "🟢 “${store.wakeWord}” dinleniyor — kapat" else "👂 “${store.wakeWord}” ile çağır"
+        wakeBtn.text = if (store.wakeEnabled) "●  “${store.wakeWord}” dinleniyor — kapat" else "◇  “${store.wakeWord}” ile çağır"
+        setMode(0)
     }
 
     override fun onDestroy() {
@@ -110,65 +113,92 @@ class MainActivity : android.app.Activity() {
     // ---- UI ----
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    private fun flat(w: Int, wt: Float) = LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT, wt)
+
+    private fun pillButton(label: String, primary: Boolean, onClick: () -> Unit): TextView = TextView(this).apply {
+        text = label; textSize = 15f; gravity = Gravity.CENTER
+        setTextColor(if (primary) Ui.BG0 else Ui.INK)
+        typeface = Typeface.DEFAULT_BOLD
+        background = if (primary) Ui.primaryButton(this@MainActivity) else Ui.pill(this@MainActivity, Ui.PANEL, Ui.PANEL_BORDER)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        setOnClickListener { onClick() }
+    }
+
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0f1720"))
-            setPadding(dp(16), dp(24), dp(16), dp(12))
+            background = Ui.screenBackground()
+            setPadding(dp(18), dp(22), dp(18), dp(12))
         }
         val title = TextView(this).apply {
-            text = "Sesli Asistan"; textSize = 24f; setTextColor(Color.WHITE)
+            text = "J A R V I S"; textSize = 22f; setTextColor(Ui.INK)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            letterSpacing = 0.28f
         }
         statusView = TextView(this).apply {
-            text = "Hazır"; setTextColor(Color.parseColor("#9fb0c0")); textSize = 14f
+            text = "HAZIR"; setTextColor(Ui.ACCENT); textSize = 12f
+            typeface = Typeface.MONOSPACE; letterSpacing = 0.18f
+            setPadding(0, dp(3), 0, 0)
         }
         chatScroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, dp(8), 0, dp(8))
         }
-        chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(10), 0, dp(10)) }
+        chat = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         chatScroll.addView(chat)
 
-        confirmBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
+        confirmBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; visibility = View.GONE
+            setPadding(0, dp(4), 0, dp(4))
+        }
 
-        micBtn = Button(this).apply {
-            text = "🎤 Konuş"; textSize = 18f
+        orb = OrbView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(200), dp(200)).apply { gravity = Gravity.CENTER_HORIZONTAL }
             setOnClickListener { if (listening) stopListening() else startListening() }
         }
-        wakeBtn = Button(this).apply {
-            text = "👂 “${store.wakeWord}” ile çağır"
-            setOnClickListener { toggleWake() }
+        val orbHint = TextView(this).apply {
+            text = "dokun ve konuş"; setTextColor(Ui.MUTED); textSize = 12f
+            gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE; letterSpacing = 0.1f
         }
-        val inputRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        wakeBtn = pillButton("◇  “${store.wakeWord}” ile çağır", false) { toggleWake() }
+            .apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) } }
+
+        val inputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+        }
         input = EditText(this).apply {
-            hint = "Ya da buraya yazın"; setTextColor(Color.WHITE); setHintTextColor(Color.parseColor("#9fb0c0"))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            hint = "ya da buraya yazın"; setTextColor(Ui.INK); setHintTextColor(Ui.MUTED)
+            background = Ui.pill(this@MainActivity, Ui.PANEL, Ui.PANEL_BORDER, 22f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = flat(0, 1f)
         }
-        val sendBtn = Button(this).apply {
-            text = "Gönder"
-            setOnClickListener {
-                val t = input.text.toString().trim()
-                if (t.isNotEmpty()) { input.setText(""); handle(t) }
-            }
-        }
+        val sendBtn = pillButton("➤", true) {
+            val t = input.text.toString().trim()
+            if (t.isNotEmpty()) { input.setText(""); handle(t) }
+        }.apply { layoutParams = flat(dp(56), 0f).apply { leftMargin = dp(8) } }
         inputRow.addView(input); inputRow.addView(sendBtn)
 
-        val toolbar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val settingsBtn = Button(this).apply {
-            text = "Ayarlar"; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
         }
-        val notifBtn = Button(this).apply {
-            text = "Bildirim izni"; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener { openNotificationAccess() }
-        }
+        val settingsBtn = pillButton("⚙  Ayarlar", false) { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
+            .apply { layoutParams = flat(0, 1f).apply { rightMargin = dp(8) } }
+        val notifBtn = pillButton("🔔  Bildirim izni", false) { openNotificationAccess() }
+            .apply { layoutParams = flat(0, 1f) }
         toolbar.addView(settingsBtn); toolbar.addView(notifBtn)
 
         root.addView(title)
         root.addView(statusView)
         root.addView(chatScroll)
         root.addView(confirmBar)
+        root.addView(orb)
+        root.addView(orbHint)
         root.addView(wakeBtn)
-        root.addView(micBtn)
         root.addView(inputRow)
         root.addView(toolbar)
         setContentView(root)
@@ -177,12 +207,14 @@ class MainActivity : android.app.Activity() {
     private fun bubble(text: String, user: Boolean) {
         val tv = TextView(this).apply {
             this.text = text; textSize = 16f
-            setTextColor(if (user) Color.parseColor("#062a26") else Color.WHITE)
-            setBackgroundColor(if (user) Color.parseColor("#2dd4bf") else Color.parseColor("#18222e"))
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setTextColor(if (user) Ui.BG0 else Ui.INK)
+            background = Ui.bubble(this@MainActivity, user)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            if (user) setTypeface(typeface, Typeface.BOLD)
         }
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = dp(6)
+        lp.topMargin = dp(7)
+        lp.leftMargin = dp(4); lp.rightMargin = dp(4)
         lp.gravity = if (user) Gravity.END else Gravity.START
         tv.layoutParams = lp
         chat.addView(tv)
@@ -192,12 +224,27 @@ class MainActivity : android.app.Activity() {
     private fun userSay(text: String) = bubble(text, true)
     private fun botSay(text: String) {
         bubble(text, false)
-        if (store.ttsOn) speaker?.speak(text)
+        if (store.ttsOn) { setMode(3); speaker?.speak(text) }
+        uiHandler.removeCallbacks(idleReset)
+        uiHandler.postDelayed(idleReset, (1200 + text.length * 55).toLong())
     }
 
+    /** 0 boşta, 1 dinliyor, 2 düşünüyor, 3 konuşuyor. */
+    private fun setMode(mode: Int) {
+        orb.state = mode
+        statusView.text = when (mode) {
+            1 -> "DİNLİYORUM"
+            2 -> "DÜŞÜNÜYORUM"
+            3 -> "KONUŞUYORUM"
+            else -> if (store.wakeEnabled) "“${store.wakeWord.uppercase(TR.LOCALE)}” BEKLENİYOR" else "HAZIR"
+        }
+    }
     private fun setStatus(s: String) { statusView.text = s }
 
     // ---- konuşma ----
+    private val uiHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val idleReset = Runnable { if (!listening) setMode(0) }
+
     private fun startListening() {
         if (listening) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -205,30 +252,32 @@ class MainActivity : android.app.Activity() {
         }
         if (!Recognizer.available(this)) { botSay("Bu cihazda ses tanıma yok. Lütfen yazarak kullanın."); return }
         listening = true
-        setStatus("Dinliyorum…")
+        uiHandler.removeCallbacks(idleReset)
         speaker?.stop()
+        setMode(1)
         val r = Recognizer(this)
-        r.onPartial = { setStatus("…$it") }
-        r.onResult = { alts -> listening = false; setStatus("Hazır"); if (alts.isNotEmpty()) handle(alts[0]) }
-        r.onError = { listening = false; setStatus("Hazır") }
+        r.onRms = { orb.setLevel(((it + 2f) / 12f)) }
+        r.onResult = { alts -> listening = false; orb.setLevel(0f); if (alts.isNotEmpty()) handle(alts[0]) else setMode(0) }
+        r.onError = { listening = false; orb.setLevel(0f); setMode(0) }
         r.once()
         rec = r
     }
 
-    private fun stopListening() { rec?.stop(); listening = false; setStatus("Hazır") }
+    private fun stopListening() { rec?.stop(); listening = false; orb.setLevel(0f); setMode(0) }
 
     private fun toggleWake() {
         if (store.wakeEnabled) {
             store.wakeEnabled = false
             WakeService.stop(this)
-            wakeBtn.text = "👂 “${store.wakeWord}” ile çağır"
+            wakeBtn.text = "◇  “${store.wakeWord}” ile çağır"
+            setMode(0)
         } else {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestCorePermissions(); return
             }
             store.wakeEnabled = true
             WakeService.start(this)
-            wakeBtn.text = "🟢 “${store.wakeWord}” dinleniyor — kapat"
+            wakeBtn.text = "●  “${store.wakeWord}” dinleniyor — kapat"
             botSay("Tamam. Artık “${store.wakeWord}” diyerek beni çağırabilirsiniz. Uygulama arka planda açık kalmalı.")
         }
     }
@@ -308,8 +357,10 @@ class MainActivity : android.app.Activity() {
 
     private fun showConfirmBar(cmd: Command) {
         confirmBar.removeAllViews()
-        val yes = Button(this).apply { text = "Evet"; setOnClickListener { clearConfirmBar(); pending = null; runAndSay(cmd) } }
-        val no = Button(this).apply { text = "Hayır"; setOnClickListener { clearConfirmBar(); pending = null; botSay("İptal edildi.") } }
+        val yes = pillButton("Evet", true) { clearConfirmBar(); pending = null; runAndSay(cmd) }
+            .apply { layoutParams = flat(0, 1f).apply { rightMargin = dp(8) } }
+        val no = pillButton("Hayır", false) { clearConfirmBar(); pending = null; botSay("İptal edildi.") }
+            .apply { layoutParams = flat(0, 1f) }
         confirmBar.addView(yes); confirmBar.addView(no); confirmBar.visibility = View.VISIBLE
     }
     private fun clearConfirmBar() { confirmBar.removeAllViews(); confirmBar.visibility = View.GONE }
@@ -318,13 +369,13 @@ class MainActivity : android.app.Activity() {
 
     private fun askGemini(question: String) {
         if (!aiReady()) { botSay("Akıllı yanıt için Ayarlar'dan ücretsiz Gemini anahtarı ekleyin."); return }
-        setStatus("Düşünüyorum…")
+        uiHandler.removeCallbacks(idleReset)
+        setMode(2)
         chatHistory.add(Pair("user", question))
         while (chatHistory.size > 8) chatHistory.removeAt(0)
         Thread {
             val res = Gemini.ask(store.geminiKey, store.geminiModel.ifBlank { null }, ArrayList(chatHistory))
             runOnUiThread {
-                setStatus("Hazır")
                 if (res.error != null) { if (chatHistory.isNotEmpty()) chatHistory.removeAt(chatHistory.size - 1); botSay(res.error) }
                 else {
                     if (res.model != null && res.model != store.geminiModel) store.geminiModel = res.model

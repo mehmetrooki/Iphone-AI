@@ -55,6 +55,8 @@ class Recognizer(private val ctx: Context, private val lang: String = "tr-TR") {
     var onResult: ((List<String>) -> Unit)? = null
     var onPartial: ((String) -> Unit)? = null
     var onError: ((Int) -> Unit)? = null
+    /** Anlık ses seviyesi (rms dB, yaklaşık 0..10). */
+    var onRms: ((Float) -> Unit)? = null
     /** Tanıma tamamen bittiğinde (sonuç ya da hata) bir kez çağrılır. */
     var onDone: (() -> Unit)? = null
     /** Konuşma bitişinden sonra kaç ms sessizlik beklenip cümle tamamlanmış sayılsın. */
@@ -75,7 +77,7 @@ class Recognizer(private val ctx: Context, private val lang: String = "tr-TR") {
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) { onRms?.invoke(rmsdB) }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onPartialResults(partialResults: Bundle?) {
