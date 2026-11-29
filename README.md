@@ -91,7 +91,7 @@ Sesi yazıya çeviren motor iPhone'un kendisidir; en zayıf halka budur. Doğrul
    bile anlamda toparlar.
 
 Daha da ileri bir doğruluk için sesin doğrudan Gemini'ye dinletildiği “akıllı tanıma” modu eklenebilir; bu daha
-isabetli ama biraz daha yavaştır. İsterseniz sonraki adımda ekleyeb, gerçek telefonunuzda birlikte deneriz.
+isabetli ama biraz daha yavaştır. İsterseniz sonraki adımda ekler, gerçek telefonunuzda birlikte deneriz.
 
 ## Akıllı yanıtlar (Gemini) — Jarvis gibi
 
