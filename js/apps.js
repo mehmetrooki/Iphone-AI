@@ -1,0 +1,38 @@
+// Bilinen uygulamalar ve açılış adresleri (URL şemaları).
+// iOS, yüklü uygulamaların listesini hiçbir uygulamaya vermez; bu yüzden liste elle tutulur.
+// Listede olmayan bir uygulama Ayarlar > Uygulamalar bölümünden eklenebilir.
+
+export const APPS = [
+  { id: 'whatsapp', name: 'WhatsApp', aliases: ['vatsap', 'watsap'], url: 'whatsapp://' },
+  { id: 'instagram', name: 'Instagram', aliases: ['insta', 'instegram'], url: 'instagram://' },
+  { id: 'youtube', name: 'YouTube', aliases: ['yutup', 'yutub'], url: 'youtube://' },
+  { id: 'facebook', name: 'Facebook', aliases: ['feysbuk', 'face'], url: 'fb://' },
+  { id: 'x', name: 'Twitter', aliases: ['x', 'tivitır', 'tvitır'], url: 'twitter://' },
+  { id: 'telegram', name: 'Telegram', aliases: [], url: 'tg://' },
+  { id: 'tiktok', name: 'TikTok', aliases: ['tik tok'], url: 'tiktok://' },
+  { id: 'snapchat', name: 'Snapchat', aliases: ['snap', 'snepçet'], url: 'snapchat://' },
+  { id: 'spotify', name: 'Spotify', aliases: ['spotifay'], url: 'spotify://' },
+  { id: 'netflix', name: 'Netflix', aliases: [], url: 'nflx://' },
+  { id: 'gmail', name: 'Gmail', aliases: ['cimeyl'], url: 'googlegmail://' },
+  { id: 'chrome', name: 'Chrome', aliases: ['krom', 'google chrome'], url: 'googlechrome://' },
+  { id: 'gmaps', name: 'Google Haritalar', aliases: ['google maps', 'google harita'], url: 'comgooglemaps://' },
+  { id: 'maps', name: 'Haritalar', aliases: ['harita', 'apple haritalar'], url: 'maps://' },
+  { id: 'messages', name: 'Mesajlar', aliases: ['mesajlar uygulaması'], url: 'sms:' },
+  { id: 'mail', name: 'Mail', aliases: ['e-posta', 'posta'], url: 'message://' },
+  { id: 'music', name: 'Müzik', aliases: ['apple müzik', 'apple music'], url: 'music://' },
+  { id: 'photos', name: 'Fotoğraflar', aliases: ['galeri', 'resimler'], url: 'photos-redirect://' },
+  { id: 'calendar', name: 'Takvim', aliases: [], url: 'calshow://' },
+  { id: 'notes', name: 'Notlar', aliases: [], url: 'mobilenotes://' },
+  { id: 'reminders', name: 'Anımsatıcılar', aliases: ['hatırlatıcılar', 'hatırlatmalar'], url: 'x-apple-reminderkit://' },
+  { id: 'shortcuts', name: 'Kestirmeler', aliases: [], url: 'shortcuts://' },
+  { id: 'facetime', name: 'FaceTime', aliases: ['feystaym'], url: 'facetime://' },
+  { id: 'appstore', name: 'App Store', aliases: ['ap stor', 'uygulama mağazası'], url: 'itms-apps://' },
+  { id: 'podcasts', name: 'Podcast', aliases: ['podcastler'], url: 'podcasts://' },
+  { id: 'zoom', name: 'Zoom', aliases: [], url: 'zoomus://' },
+  { id: 'linkedin', name: 'LinkedIn', aliases: [], url: 'linkedin://' },
+  { id: 'discord', name: 'Discord', aliases: [], url: 'discord://' },
+  { id: 'reddit', name: 'Reddit', aliases: [], url: 'reddit://' },
+  { id: 'pinterest', name: 'Pinterest', aliases: [], url: 'pinterest://' },
+  { id: 'twitch', name: 'Twitch', aliases: [], url: 'twitch://' },
+  { id: 'google', name: 'Google', aliases: ['gugıl'], url: 'https://www.google.com.tr/' },
+];

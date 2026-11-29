@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sesli Asistan</title>
+  <meta name="description" content="Sesle arama, mesaj ve uygulama açma. Konuşmanıza göre kendini ayarlar.">
+  <meta name="theme-color" content="#0f1720">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Asistan">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <!-- ASİSTAN -->
+    <section id="view-assistant" class="view active" aria-label="Asistan">
+      <header class="top">
+        <h1>Sesli Asistan</h1>
+        <p id="status" class="status" role="status" aria-live="polite">Hazır</p>
+      </header>
+      <div id="notice" class="notice" hidden></div>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div class="dock">
+        <p id="interim" class="interim" aria-live="polite"></p>
+        <button id="mic" class="mic" type="button" aria-label="Konuşmak için dokun">
+          <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6.5-3.5a1 1 0 0 0-2 0 4.5 4.5 0 0 1-9 0 1 1 0 0 0-2 0 6.5 6.5 0 0 0 5.5 6.42V20H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.08a6.5 6.5 0 0 0 5.5-6.42Z"/></svg>
+        </button>
+        <form id="typed" class="typed" autocomplete="off">
+          <input id="typed-input" type="text" enterkeyhint="send" placeholder="Ya da buraya yazın / dikte edin" aria-label="Komutu yazın">
+          <button type="submit" aria-label="Gönder">➤</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- KİŞİLER -->
+    <section id="view-contacts" class="view" aria-label="Kişiler">
+      <header class="top"><h1>Kişiler</h1><p class="status">Aramak ve mesaj göndermek istediğiniz kişiler</p></header>
+      <div id="contacts-body" class="page"></div>
+    </section>
+
+    <!-- SES EĞİTİMİ -->
+    <section id="view-training" class="view" aria-label="Ses eğitimi">
+      <header class="top"><h1>Ses Eğitimi</h1><p class="status">Birkaç cümle okuyun, konuşmanıza alışsın</p></header>
+      <div id="training-body" class="page"></div>
+    </section>
+
+    <!-- BİLDİRİMLER -->
+    <section id="view-notify" class="view" aria-label="Bildirimler">
+      <header class="top"><h1>Bildirimleri Okutma</h1><p class="status">iPhone'un kendi özelliğiyle, ücretsiz</p></header>
+      <div class="page guide">
+        <div class="card warn">
+          <p><strong>Neden bu uygulama okumuyor?</strong> Apple, hiçbir uygulamanın başka uygulamaların bildirimlerini
+          görmesine izin vermez. Bunu yalnızca iPhone'un kendisi (Siri) yapabilir. Aşağıdaki ayarları bir kez yapmanız yeterli.
+          Menü adları iOS sürümüne göre biraz farklı olabilir; bulamazsanız Ayarlar'ın en üstündeki arama kutusuna yazın.</p>
+        </div>
+
+        <details class="card" open>
+          <summary>1. Yalnızca seçtiğim uygulamaların bildirimleri okunsun</summary>
+          <ol>
+            <li><b>Ayarlar → Bildirimler → Bildirimleri Seslendir</b>'e girin (bazı sürümlerde <b>Ayarlar → Siri → Bildirimleri Seslendir</b>).</li>
+            <li><b>Bildirimleri Seslendir</b> anahtarını açın.</li>
+            <li>Kulaklık takılı değilken de okunması için: <b>Ayarlar → Erişilebilirlik → Siri → Bildirimleri Hoparlörde Seslendir</b>'i açın.</li>
+            <li>Aynı ekrandaki uygulama listesinden, okunmasını istediklerinizi (ör. WhatsApp, Mesajlar) açın; diğerlerini kapatın.</li>
+          </ol>
+        </details>
+
+        <details class="card">
+          <summary>2. Yalnızca seçtiğim kişilerden gelenler okunsun</summary>
+          <ol>
+            <li><b>Ayarlar → Odak</b>'a girin, sağ üstteki <b>+</b> ile <b>Özel</b> bir odak oluşturun (ör. “Sesli Asistan”).</li>
+            <li><b>Kişiler</b>'e dokunun → <b>Şu Kişilerden Bildirimlere İzin Ver</b> → okunmasını istediğiniz kişileri seçin.</li>
+            <li><b>Uygulamalar</b>'a dokunun → izin vereceğiniz uygulamaları seçin.</li>
+            <li>Bu odağı Denetim Merkezi'nden açın. Açıkken yalnızca seçtiğiniz kişi ve uygulamaların bildirimleri gelir ve seslendirilir; diğerleri sessizce bekler.</li>
+          </ol>
+          <p class="hint">Kişi filtresi, Mesajlar ve WhatsApp gibi bu özelliği destekleyen uygulamalarda çalışır.</p>
+        </details>
+
+        <details class="card">
+          <summary>3. Belirli bir kişiden SMS / iMessage gelince otomatik okut</summary>
+          <ol>
+            <li><b>Kestirmeler</b> uygulamasını açın → <b>Otomasyon</b> → <b>+</b>.</li>
+            <li><b>Mesaj</b>'ı seçin → <b>Gönderen</b>: kişiyi seçin → <b>Hemen Çalıştır</b>'ı işaretleyin.</li>
+            <li>Eylem olarak <b>Metni Seslendir</b>'i ekleyin ve içine <b>Kestirme Girişi</b>'ni koyun.</li>
+          </ol>
+          <p class="hint">Bu otomasyon yalnızca Mesajlar uygulaması (SMS / iMessage) için vardır.</p>
+        </details>
+
+        <details class="card">
+          <summary>4. Siri'nin de konuşmanızı daha iyi anlaması için</summary>
+          <ol>
+            <li><b>Ayarlar → Erişilebilirlik → Siri → Atipik Konuşmayı Dinle</b> seçeneği telefonunuzda görünüyorsa açın.</li>
+            <li><b>Ayarlar → Erişilebilirlik → Sesli Kestirmeler</b> varsa: kendi söyleyişinizle bir ifadeyi üç kez kaydedip bir işleme bağlayabilirsiniz.</li>
+            <li><b>Ayarlar → Erişilebilirlik → Sesle Denetim</b>: tüm ekranı sesle kullanmanızı sağlar. Dil listesinde Türkçe yoksa bu özellik Türkçe çalışmaz.</li>
+          </ol>
+          <p class="hint">Bu üç özelliğin Türkçe desteği iOS sürümüne göre değişir; telefonunuzda görünüp görünmediğine bakın.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- AYARLAR -->
+    <section id="view-settings" class="view" aria-label="Ayarlar">
+      <header class="top"><h1>Ayarlar</h1><p class="status">Uygulamalar, özel komutlar ve tercihler</p></header>
+      <div id="settings-body" class="page"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Bölümler">
+    <button type="button" data-view="assistant" class="active"><span aria-hidden="true">🎙️</span>Asistan</button>
+    <button type="button" data-view="contacts"><span aria-hidden="true">👥</span>Kişiler</button>
+    <button type="button" data-view="training"><span aria-hidden="true">🗣️</span>Ses Eğitimi</button>
+    <button type="button" data-view="notify"><span aria-hidden="true">🔔</span>Bildirim</button>
+    <button type="button" data-view="settings"><span aria-hidden="true">⚙️</span>Ayarlar</button>
+  </nav>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
