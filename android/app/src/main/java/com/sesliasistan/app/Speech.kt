@@ -55,6 +55,10 @@ class Recognizer(private val ctx: Context, private val lang: String = "tr-TR") {
     var onResult: ((List<String>) -> Unit)? = null
     var onPartial: ((String) -> Unit)? = null
     var onError: ((Int) -> Unit)? = null
+    /** Tanıma tamamen bittiğinde (sonuç ya da hata) bir kez çağrılır. */
+    var onDone: (() -> Unit)? = null
+    /** Konuşma bitişinden sonra kaç ms sessizlik beklenip cümle tamamlanmış sayılsın. */
+    var completeSilenceMs: Long = 1200
 
     private fun intent(): Intent {
         val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -62,6 +66,9 @@ class Recognizer(private val ctx: Context, private val lang: String = "tr-TR") {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 4)
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, completeSilenceMs)
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, completeSilenceMs)
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 800L)
         return i
     }
 
@@ -80,12 +87,15 @@ class Recognizer(private val ctx: Context, private val lang: String = "tr-TR") {
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
             if (!list.isNullOrEmpty()) onResult?.invoke(list.toList())
             if (continuous && active) main.postDelayed({ startInternal() }, 300)
+            else { active = false; onDone?.invoke() }
         }
         override fun onError(error: Int) {
             if (continuous && active) {
                 main.postDelayed({ startInternal() }, 500)
             } else {
+                active = false
                 onError?.invoke(error)
+                onDone?.invoke()
             }
         }
     }

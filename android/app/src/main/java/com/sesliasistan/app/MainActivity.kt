@@ -71,13 +71,30 @@ class MainActivity : android.app.Activity() {
         super.onDestroy()
     }
 
+    private var pendingLaunchCmd: String? = null
+
     private fun handleLaunchIntent(intent: Intent?) {
         if (intent == null) return
         val cmd = intent.getStringExtra(WakeService.EXTRA_CMD)
-        if (!cmd.isNullOrBlank()) { intent.removeExtra(WakeService.EXTRA_CMD); handle(cmd) }
-        else if (intent.getBooleanExtra(WakeService.EXTRA_LISTEN, false)) {
+        if (!cmd.isNullOrBlank()) {
+            intent.removeExtra(WakeService.EXTRA_CMD)
+            reloadData()
+            // Rehber izni henüz yoksa, önce iste ve komutu izin sonrası işle.
+            if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                pendingLaunchCmd = cmd
+                requestCorePermissions()
+            } else {
+                handleFromWake(cmd)
+            }
+        } else if (intent.getBooleanExtra(WakeService.EXTRA_LISTEN, false)) {
             intent.removeExtra(WakeService.EXTRA_LISTEN); startListening()
         }
+    }
+
+    /** Wake ile gelen komutu işler; bir soru/onay oluşursa sesle yanıt verebilmek için dinlemeye geçer. */
+    private fun handleFromWake(cmd: String) {
+        handle(cmd)
+        if (pending != null && !listening) startListening()
     }
 
     private fun reloadData() {
@@ -336,6 +353,8 @@ class MainActivity : android.app.Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         reloadData()
+        val cmd = pendingLaunchCmd
+        if (cmd != null) { pendingLaunchCmd = null; handleFromWake(cmd) }
     }
 
     private fun openNotificationAccess() {
