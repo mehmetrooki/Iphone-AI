@@ -47,12 +47,26 @@ class MainActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         store = Store(this)
+        // Çökmeleri kaydet, sonraki açılışta göster (teşhis için).
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                val sw = java.io.StringWriter(); e.printStackTrace(java.io.PrintWriter(sw))
+                store.lastCrash = sw.toString().take(1500)
+            } catch (_: Exception) {}
+            prev?.uncaughtException(t, e)
+        }
         profile = store.loadProfile()
         speaker = Speaker(this)
         buildUi()
         requestCorePermissions()
         reloadData()
-        botSay("Merhaba. Konuşmak için mikrofona dokunun ya da “${store.wakeWord}” diyerek çağırın.")
+        val crash = store.lastCrash
+        if (crash.isNotBlank()) {
+            store.lastCrash = ""
+            bubble("⚠ Önceki çökme kaydı:\n" + crash.lineSequence().take(6).joinToString("\n"), false)
+        }
+        botSay("Merhaba. Konuşmak için küreye dokunun ya da “${store.wakeWord}” diyerek çağırın.")
         handleLaunchIntent(intent)
     }
 
@@ -138,7 +152,8 @@ class MainActivity : android.app.Activity() {
         statusView = TextView(this).apply {
             text = "HAZIR"; setTextColor(Ui.ACCENT); textSize = 12f
             typeface = Typeface.MONOSPACE; letterSpacing = 0.18f
-            setPadding(0, dp(3), 0, 0)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(4))
         }
         chatScroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -155,12 +170,8 @@ class MainActivity : android.app.Activity() {
         }
 
         orb = OrbView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(200), dp(200)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+            layoutParams = LinearLayout.LayoutParams(dp(150), dp(150)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(6) }
             setOnClickListener { if (listening) stopListening() else startListening() }
-        }
-        val orbHint = TextView(this).apply {
-            text = "dokun ve konuş"; setTextColor(Ui.MUTED); textSize = 12f
-            gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE; letterSpacing = 0.1f
         }
 
         wakeBtn = pillButton("◇  “${store.wakeWord}” ile çağır", false) { toggleWake() }
@@ -193,11 +204,10 @@ class MainActivity : android.app.Activity() {
         toolbar.addView(settingsBtn); toolbar.addView(notifBtn)
 
         root.addView(title)
+        root.addView(orb)
         root.addView(statusView)
         root.addView(chatScroll)
         root.addView(confirmBar)
-        root.addView(orb)
-        root.addView(orbHint)
         root.addView(wakeBtn)
         root.addView(inputRow)
         root.addView(toolbar)
@@ -301,9 +311,13 @@ class MainActivity : android.app.Activity() {
     private fun handle(text: String) {
         userSay(text)
         clearConfirmBar()
-        val p = pending
-        if (p != null) { pending = null; answerPending(p, text); return }
-        proceed(Nlu.parse(text, contacts, apps, profile.pairs), text)
+        try {
+            val p = pending
+            if (p != null) { pending = null; answerPending(p, text); return }
+            proceed(Nlu.parse(text, contacts, apps, profile.pairs), text)
+        } catch (e: Exception) {
+            botSay("Bir sorun oluştu: " + (e.message ?: e.javaClass.simpleName))
+        }
     }
 
     private fun answerPending(p: Pending, text: String) {

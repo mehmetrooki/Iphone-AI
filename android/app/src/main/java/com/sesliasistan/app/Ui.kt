@@ -106,9 +106,14 @@ class OrbView(ctx: Context) : View(ctx) {
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat(); val h = height.toFloat()
-        val cx = w / 2f; val cy = h / 2f
         val R = Math.min(w, h) * 0.42f
+        if (R < 1f) return // henüz boyut yok: RadialGradient yarıçapı > 0 olmalı
+        val cx = w / 2f; val cy = h / 2f
         val acc = accentFor()
+        try { drawOrb(canvas, cx, cy, R, acc) } catch (_: Exception) { /* çizim hatası uygulamayı kilitlemesin */ }
+    }
+
+    private fun drawOrb(canvas: Canvas, cx: Float, cy: Float, R: Float, acc: Int) {
         val breathe = (Math.sin(phase.toDouble()).toFloat() * 0.5f + 0.5f)
         val amp = shown
 

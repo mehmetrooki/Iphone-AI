@@ -172,7 +172,17 @@ class SettingsActivity : android.app.Activity() {
                 trainResult.text = "Duyulan: “${alts[0]}” — doğruluk %${Math.round(res.similarity * 100)}. Devam edebilirsiniz."
             }
         }
-        r.onError = { trainResult.text = "Duyulamadı, tekrar deneyin." }
+        r.onError = { code ->
+            trainResult.text = when (code) {
+                android.speech.SpeechRecognizer.ERROR_CLIENT ->
+                    "Ses tanıma başlatılamadı. “Google” ve “Speech Services by Google” kurulu/açık olmalı."
+                android.speech.SpeechRecognizer.ERROR_NETWORK, android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                    "İnternet bağlantısı gerekiyor."
+                android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
+                    "Duyulamadı, tekrar deneyin."
+                else -> "Duyulamadı (kod $code), tekrar deneyin."
+            }
+        }
         r.once()
         rec = r
     }

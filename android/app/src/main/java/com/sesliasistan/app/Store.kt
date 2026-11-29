@@ -58,6 +58,11 @@ class Store(ctx: Context) {
         get() = sp.getBoolean("notifyEnabled", true)
         set(v) { sp.edit().putBoolean("notifyEnabled", v).apply() }
 
+    /** Son çökme özeti (teşhis için). */
+    var lastCrash: String
+        get() = sp.getString("lastCrash", "") ?: ""
+        set(v) { sp.edit().putString("lastCrash", v).apply() }
+
     /** Elle eklenen kişiler (cihaz rehberine ek olarak; takma adlar için). */
     fun manualContacts(): List<Contact> {
         val arr = JSONArray(sp.getString("contacts", "[]"))
