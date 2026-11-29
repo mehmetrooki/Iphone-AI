@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, yesNo, parseBest } from '../js/nlu.js';
+import { parse, yesNo, parseBest, detectWake } from '../js/nlu.js';
 import { APPS } from '../js/apps.js';
 import { emptyProfile, learn } from '../js/profile.js';
 
@@ -164,4 +164,20 @@ test('alternatifler arasından en iyisi seçilir', () => {
   assert.equal(r.intent, 'call');
   assert.equal(r.contact.name, 'Ahmet Yılmaz');
   assert.equal(r.heard, "Ahmet'i ara");
+});
+
+test('uyandırma kelimesi algılama (Loki) ve peltek toleransı', () => {
+  const p = emptyProfile();
+  assert.deepEqual(detectWake('Loki annemi ara', p), { command: 'annemi ara' });
+  assert.deepEqual(detectWake('hey Loki Instagram\'ı aç', p), { command: "Instagram'ı aç" });
+  assert.deepEqual(detectWake('loki', p), { command: '' });
+  assert.deepEqual(detectWake('hi loki', p), { command: '' });
+  // peltek: r/n/l karışmaları ve benzer sesler
+  assert.ok(detectWake('loti annemi ara', p));
+  assert.ok(detectWake('noki saat kaç', p));
+  // alakasız konuşma tetiklememeli
+  assert.equal(detectWake('bugün hava çok güzel', p), null);
+  assert.equal(detectWake('kola içmek istiyorum', p), null);
+  // özel uyandırma kelimesi
+  assert.deepEqual(detectWake('asistan ışıkları kapat', p, 'asistan'), { command: 'ışıkları kapat' });
 });

@@ -63,6 +63,36 @@ Apple, iPhone'da uygulamaları birbirinden yalıtır. Bu, App Store'daki ücretl
 | "Saat kaç", "Bugün günlerden ne", "Yardım", "İptal" | Sesli yanıt |
 | Kendi cümleniz (Ayarlar → Özel komutlar) | Bir Kestirme çalıştırır |
 
+## “Loki” ile sesle çağırma (wake word)
+
+Asistan sekmesindeki **“Loki” ile çağır** düğmesine bir kez dokunun. Artık mikrofona basmadan, sadece
+**“Loki”** (ya da Ayarlar'dan değiştirdiğiniz kelime) deyip komutunuzu söyleyebilirsiniz:
+
+- **“Loki, annemi ara”** → doğrudan yapar.
+- Sadece **“Loki”** derseniz “Efendim?” diye sorar, sonra komutunuzu söylersiniz.
+
+Peltek söyleyişlere toleranslıdır (“loti”, “noki” gibi duyulsa da tanır). Mikrofon sürekli açık kaldığı için
+komutlar, her seferinde düğmeye basmaya göre **daha hızlı** yakalanır.
+
+**Önemli sınır:** Bu yalnızca **uygulama açık ve ekrandayken** çalışır. iPhone, ekran kapandığında ya da başka
+bir uygulamaya geçtiğinizde web uygulamalarının mikrofonunu kapatır — bu Apple'ın kuralıdır, aşılamaz. Yani
+“ekran kapalıyken arka planda dinlesin” iPhone'da mümkün değil (bir bilgisayarda mümkün olurdu). Ekranın
+kapanmaması için **Eller serbest** ayarı açıkken uygulama ekranı uyanık tutmaya çalışır.
+
+## Daha iyi anlaması için
+
+Sesi yazıya çeviren motor iPhone'un kendisidir; en zayıf halka budur. Doğruluğu artırmanın yolları:
+
+1. **Ses Eğitimi** sekmesini tamamlayın ve yanlış anlaşılan cümlelerde **“Düzelt”**e dokunun — asistan sizin
+   söyleyişinizi öğrenir.
+2. Telefonunuzda varsa **Ayarlar → Erişilebilirlik → Siri → Atipik Konuşmayı Dinle**'yi açın; bu, iOS'un tanıma
+   motorunu sizin konuşmanıza göre eğitir ve tüm uygulamaları etkiler.
+3. **Akıllı yanıtlar (Gemini)** açıkken sorular zaten Gemini'ye gider; Gemini, biraz yanlış duyulmuş bir soruyu
+   bile anlamda toparlar.
+
+Daha da ileri bir doğruluk için sesin doğrudan Gemini'ye dinletildiği “akıllı tanıma” modu eklenebilir; bu daha
+isabetli ama biraz daha yavaştır. İsterseniz sonraki adımda ekleyeb, gerçek telefonunuzda birlikte deneriz.
+
 ## Akıllı yanıtlar (Gemini) — Jarvis gibi
 
 Varsayılan olarak asistan komutları (arama, mesaj, uygulama açma) telefonda, internetsiz ve ücretsiz çalışır.

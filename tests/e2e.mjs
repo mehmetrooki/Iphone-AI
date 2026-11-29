@@ -188,6 +188,32 @@ assert.equal((await nav()).at(-1), 'shortcuts://run-shortcut?name=' + encodeURIC
 await page.reload();
 await page.click('.tabs [data-view=contacts]');
 assert.equal(await page.locator('#contacts-body .list li').count(), 3);
+await page.click('.tabs [data-view=assistant]');
+
+// 11) Uyandırma kelimesi "Loki": sürekli dinlemeyle komut yakalar.
+const wakeWait = async (fn) => page.waitForFunction(fn, null, { timeout: 9000 });
+await page.click('#wake');
+await wakeWait(() => document.querySelector('#wake').classList.contains('on'));
+let bw = await page.locator('.bubble.bot').count();
+await page.evaluate(() => window.__say.push('Loki saat kaç'));
+await wakeWait(`document.querySelectorAll('.bubble.bot').length > ${bw}`);
+assert.match(await lastBot(), /^Saat \d\d:\d\d\.$/);
+// Sadece "Loki" -> "Efendim?" sonra komut
+bw = await page.locator('.bubble.bot').count();
+await page.evaluate(() => window.__say.push('Loki'));
+await wakeWait(`document.querySelectorAll('.bubble.bot').length > ${bw}`);
+assert.match(await lastBot(), /Efendim/);
+bw = await page.locator('.bubble.bot').count();
+await page.evaluate(() => window.__say.push("Instagram'ı aç"));
+await wakeWait(`document.querySelectorAll('.bubble.bot').length > ${bw}`);
+assert.equal((await nav()).at(-1), 'instagram://');
+// Alakasız konuşma uyandırmaz
+bw = await page.locator('.bubble.bot').count();
+await page.evaluate(() => window.__say.push('bugün hava çok güzel bir gün'));
+await page.waitForTimeout(1400);
+assert.equal(await page.locator('.bubble.bot').count(), bw);
+await page.click('#wake');
+await wakeWait(() => !document.querySelector('#wake').classList.contains('on'));
 
 assert.deepEqual(errors, []);
 await browser.close();

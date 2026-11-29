@@ -384,6 +384,30 @@ export function parseBest(alternatives, ctx) {
 
 export { fold };
 
+/**
+ * "Loki" (ya da ayarlanan) uyandırma kelimesini duyulan metinde arar; peltek karışmalara toleranslıdır.
+ * Dönen: { command } (kelimeden sonrası varsa) veya { command: '' } — bulunamazsa null.
+ * "hey loki", "hi loki", "loki annemi ara" gibi biçimleri tanır.
+ */
+export function detectWake(text, profile, phrase = 'loki') {
+  const toks = tokenize(text);
+  if (!toks.length) return null;
+  const target = fold(phrase);
+  const greet = ['hey', 'hay', 'hi', 'hay', 'ey', 'he', 'ok', 'okey', 'okay'];
+  const limit = Math.max(1.5, maxDist(target.length));
+  const scan = Math.min(toks.length, 3);
+  for (let i = 0; i < scan; i++) {
+    // Baştaki selamlama kelimelerini atla (hey/hi), ama komutun içinde kaybolmasın.
+    if (i < 2 && greet.includes(toks[i].key)) continue;
+    for (const v of variants(toks[i])) {
+      if (distance(v, target, profile) <= limit) {
+        return { command: toks.slice(i + 1).map((t) => t.raw).join(' ').trim() };
+      }
+    }
+  }
+  return null;
+}
+
 /** Serbest bir yanıttan ("Ahmet", "Ahmet Kaya'ya") kişi bulur. */
 export function findContact(text, contacts, profile) {
   const hit = findEntity(tokenize(text), contactEntities(contacts), profile);

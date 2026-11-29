@@ -91,6 +91,45 @@ export function stopListening() {
   if (active) active.stop();
 }
 
+/**
+ * Sürekli dinler (uyandırma kelimesi için). Tanıyıcı iOS'ta kendiliğinden durdukça yeniden başlatır,
+ * böylece mikrofon "sıcak" kalır ve komutlar daha hızlı yakalanır.
+ * onResult(metin): her tamamlanmış cümlede çağrılır. Dönen: { stop }.
+ * NOT: Yalnızca uygulama ekranda açıkken çalışır; iPhone arka planda mikrofonu kapatır.
+ */
+export function startContinuous({ lang = 'tr-TR', onResult, onError } = {}) {
+  const Ctor = SR();
+  if (!Ctor) { if (onError) onError({ code: 'unsupported' }); return { stop() {} }; }
+  let stopped = false;
+  let rec = null;
+  function cycle() {
+    if (stopped) return;
+    rec = new Ctor();
+    rec.lang = lang;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 2;
+    rec.onresult = (e) => {
+      const r = e.results[e.results.length - 1];
+      if (r && r.isFinal) {
+        const t = (r[0].transcript || '').trim();
+        if (t && onResult) onResult(t);
+      }
+    };
+    rec.onerror = (e) => {
+      const code = e.error || 'error';
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        stopped = true;
+        if (onError) onError({ code });
+      }
+    };
+    rec.onend = () => { if (!stopped) setTimeout(cycle, 300); };
+    try { rec.start(); } catch { if (!stopped) setTimeout(cycle, 600); }
+  }
+  cycle();
+  return { stop() { stopped = true; try { if (rec) rec.stop(); } catch { /* yok */ } } };
+}
+
 // ---- seslendirme -------------------------------------------------------------
 
 function trVoice() {

@@ -11,7 +11,8 @@ export function defaultState() {
     profile: emptyProfile(),
     trainingIndex: 0,
     settings: { confirmAlways: false, tts: true, handsFree: false, countryCode: '90', smsShortcut: '',
-      ai: true, geminiKey: '', geminiModel: '' },
+      ai: true, geminiKey: '', geminiModel: '',
+      wake: false, wakeWord: 'Loki' },
   };
 }
 

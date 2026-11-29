@@ -1,12 +1,12 @@
 // Sesli Asistan — arayüz ve konuşma akışı.
 
 import { loadState, saveState, defaultState } from './storage.js';
-import { parse, parseBest, yesNo, findContact } from './nlu.js';
+import { parse, parseBest, yesNo, findContact, detectWake } from './nlu.js';
 import { buildAction } from './actions.js';
 import { APPS } from './apps.js';
 import { learn, applyWordMap, profileSummary, emptyProfile } from './profile.js';
 import { parseVCards } from './vcard.js';
-import { listenOnce, stopListening, speak, stopSpeaking, unlockSpeech, recognitionSupported } from './speech.js';
+import { listenOnce, stopListening, startContinuous, speak, stopSpeaking, unlockSpeech, recognitionSupported } from './speech.js';
 import { TRAINING_SENTENCES } from './training.js';
 import { capitalize } from './text.js';
 import { ask as askGemini } from './gemini.js';
@@ -65,12 +65,79 @@ let pending = null; // { type: 'confirm' | 'body' | 'contact' | 'choose', ... }
 let listening = false;
 let lastReply = '';
 
+// Uyandırma kelimesi ("Loki") modu
+let wakeOn = false;
+let wakeHandle = null;
+let awaitingCommand = false;
+let awaitTimer = null;
+
 const STATUS = { idle: 'Hazır', listening: 'Dinliyorum…', thinking: 'Düşünüyorum…', speaking: 'Konuşuyorum…' };
 
 function setMode(mode) {
   micEl.className = 'mic ' + (mode === 'idle' ? '' : mode);
   micEl.setAttribute('aria-label', mode === 'listening' ? 'Dinlemeyi durdur' : 'Konuşmak için dokun');
-  statusEl.textContent = STATUS[mode];
+  statusEl.textContent = mode === 'idle' && wakeOn ? `“${wakePhrase()}” demenizi bekliyorum…` : STATUS[mode];
+  // Boşta ve wake açıksa sürekli dinlemeyi sürdür; başka her kipte duraklat (kendi sesini duymasın).
+  if (mode === 'idle') resumeWake(); else pauseWake();
+}
+
+function wakePhrase() {
+  return (S.settings.wakeWord || 'Loki').trim() || 'Loki';
+}
+
+function resumeWake() {
+  if (!wakeOn || wakeHandle || document.visibilityState !== 'visible') return;
+  wakeHandle = startContinuous({
+    onResult: onWakeResult,
+    onError: (e) => {
+      if (e.code === 'unsupported') return setWake(false);
+      micError(e); setWake(false);
+    },
+  });
+}
+
+function pauseWake() {
+  if (wakeHandle) { wakeHandle.stop(); wakeHandle = null; }
+}
+
+/** Sürekli dinlemede duyulan her cümle buraya gelir. */
+function onWakeResult(text) {
+  if (listening || aiBusy) return;
+  // Bir soru bekleniyorsa ya da "Loki" dedikten sonra komut bekleniyorsa: doğrudan işle.
+  if (pending || awaitingCommand) {
+    awaitingCommand = false;
+    clearTimeout(awaitTimer);
+    handleUtterance([text], true);
+    return;
+  }
+  const w = detectWake(text, S.profile, wakePhrase());
+  if (!w) return; // uyandırma kelimesi yok: görmezden gel
+  unlockSpeech();
+  if (w.command) {
+    handleUtterance([w.command], true);
+  } else {
+    awaitingCommand = true;
+    clearTimeout(awaitTimer);
+    awaitTimer = setTimeout(() => { awaitingCommand = false; }, 9000);
+    bot('Efendim?');
+  }
+}
+
+function setWake(on) {
+  wakeOn = on;
+  S.settings.wake = on;
+  persist();
+  updateWakeUI();
+  if (on) { unlockSpeech(); resumeWake(); } else { pauseWake(); awaitingCommand = false; }
+}
+
+function updateWakeUI() {
+  const btn = $('#wake');
+  if (btn) {
+    btn.classList.toggle('on', wakeOn);
+    btn.textContent = wakeOn ? `🟢 “${wakePhrase()}” dinleniyor — kapat` : `👂 “${wakePhrase()}” ile çağır`;
+  }
+  if (!listening && !aiBusy) setMode('idle');
 }
 
 function scrollLog() {
@@ -277,8 +344,9 @@ async function handleUtterance(alts, viaVoice) {
   } finally {
     setMode('idle');
   }
-  // Soru sorulduysa ya da eller serbest kip açıksa yeniden dinle.
-  if (viaVoice && (pending || S.settings.handsFree) && document.visibilityState === 'visible') startListening(true);
+  // Wake modunda sürekli dinleme zaten sürüyor (setMode idle ile). Değilse: soru sonrası ya da
+  // eller serbest kipte yeniden dinle.
+  if (viaVoice && !wakeOn && (pending || S.settings.handsFree) && document.visibilityState === 'visible') startListening(true);
 }
 
 /** Kullanıcı yanlış anlaşılan cümleyi düzeltir: asistan bu farktan öğrenir. */
@@ -322,7 +390,8 @@ async function startListening(auto = false) {
   let alts = null;
   let autoFailed = false;
   try {
-    alts = await listenOnce({ onInterim: (t) => { interimEl.textContent = t; } }).promise;
+    // Daha hızlı yanıt için sessizlik eşiği kısa tutuldu.
+    alts = await listenOnce({ silenceMs: 1200, onInterim: (t) => { interimEl.textContent = t; } }).promise;
   } catch (err) {
     // iPhone, dokunuş olmadan mikrofonu açmayı reddedebilir: bu bir izin sorunu değildir.
     if (auto) autoFailed = true; else micError(err);
@@ -348,6 +417,12 @@ micEl.addEventListener('click', () => {
   if (listening) stopListening();
   else startListening();
 });
+
+const wakeBtn = $('#wake');
+if (wakeBtn) {
+  wakeBtn.addEventListener('click', () => { keepAwake(); setWake(!wakeOn); });
+  updateWakeUI();
+}
 
 $('#typed').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -614,6 +689,14 @@ function renderSettings() {
     toggle('tts', 'Sesli yanıt', 'Asistan yanıtlarını sesli okur.'),
     toggle('handsFree', 'Eller serbest', 'Her yanıttan sonra yeniden dinler. Uygulama açık ve ekranda olmalıdır.'),
     toggle('confirmAlways', 'Her zaman onay sor', 'Arama ve mesajdan önce “emin misiniz” diye sorar.'),
+    h('label', { for: 's-wake' }, 'Uyandırma kelimesi'),
+    h('input', {
+      id: 's-wake', type: 'text', value: S.settings.wakeWord || 'Loki', placeholder: 'Loki',
+      onchange: (e) => { S.settings.wakeWord = e.target.value.trim() || 'Loki'; persist(); updateWakeUI(); },
+    }),
+    h('p', { class: 'hint', style: 'margin-top:4px' }, 'Asistan sekmesindeki “…ile çağır” düğmesini açınca, bu kelimeyi '
+      + 'duyunca kendi kendine dinlemeye başlar. Yalnızca uygulama açık ve ekrandayken çalışır; iPhone, ekran kapalıyken '
+      + 've uygulama arka plandayken mikrofonu kapatır.'),
     h('label', { for: 's-cc' }, 'Ülke kodu (WhatsApp için)'), cc,
     h('label', { for: 's-sms' }, 'Mesajı dokunmadan gönderen kestirmenin adı (gelişmiş)'), sms,
     h('p', { class: 'hint', style: 'margin-top:6px' }, 'Doldurursanız SMS\'ler Kestirmeler uygulamasındaki bu kestirmeye '
@@ -752,7 +835,13 @@ renderWelcome();
 setMode('idle');
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { stopListening(); stopSpeaking(); } else keepAwake();
+  if (document.visibilityState !== 'visible') {
+    // iPhone arka planda mikrofonu zaten keser; biz de temiz durduralım.
+    stopListening(); stopSpeaking(); pauseWake();
+  } else {
+    keepAwake();
+    if (wakeOn) resumeWake();
+  }
 });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

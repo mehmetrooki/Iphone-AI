@@ -124,3 +124,9 @@ label { display: block; font-size: 14.5px; color: var(--muted); margin: 10px 0 4
 .guide ol { padding-left: 22px; margin: 10px 0 6px; }
 .guide li { margin-bottom: 8px; }
 [hidden] { display: none !important; }
+
+.wake {
+  font: inherit; font-weight: 600; font-size: 15px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); border-radius: 999px; padding: 9px 16px; min-height: 42px;
+}
+.wake.on { background: rgba(74, 222, 128, .15); border-color: var(--ok); color: var(--ok); }
