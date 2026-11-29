@@ -66,7 +66,7 @@ class MainActivity : android.app.Activity() {
             store.lastCrash = ""
             bubble("⚠ Önceki çökme kaydı:\n" + crash.lineSequence().take(6).joinToString("\n"), false)
         }
-        botSay("Merhaba. Konuşmak için küreye dokunun ya da “${store.wakeWord}” diyerek çağırın.")
+        botSay("Merhaba (sürüm 1.0.8). Konuşmak için küreye dokunun ya da “${store.wakeWord}” diyerek çağırın.")
         handleLaunchIntent(intent)
     }
 
@@ -260,7 +260,7 @@ class MainActivity : android.app.Activity() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestCorePermissions(); return
         }
-        if (!Recognizer.available(this)) { botSay("Bu cihazda ses tanıma yok. Lütfen yazarak kullanın."); return }
+        if (useIntentStt || !Recognizer.available(this)) { startSpeechIntent(); return }
         listening = true
         uiHandler.removeCallbacks(idleReset)
         speaker?.stop()
@@ -274,7 +274,42 @@ class MainActivity : android.app.Activity() {
         rec = r
     }
 
+    // Doğrudan tanıyıcı cihazda çalışmazsa, sistemin konuşma penceresine geçeriz.
+    private val reqSpeech = 77
+    private var useIntentStt = false
+
+    private fun startSpeechIntent() {
+        try {
+            val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Konuşun")
+            setMode(1)
+            startActivityForResult(i, reqSpeech)
+        } catch (e: Exception) {
+            setMode(0)
+            botSay("Cihazınızda konuşmayı yazıya çeviren bir servis yok. Lütfen Play Store’dan “Google” ve “Speech Services by Google” kurun.")
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == reqSpeech) {
+            setMode(0)
+            if (resultCode == RESULT_OK && data != null) {
+                val r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+                if (!r.isNullOrEmpty()) handle(r[0])
+            }
+        }
+    }
+
     private fun onRecError(code: Int) {
+        if (code == android.speech.SpeechRecognizer.ERROR_CLIENT && !useIntentStt) {
+            useIntentStt = true
+            botSay("Doğrudan ses tanıma çalışmadı; konuşma penceresine geçiyorum.")
+            startSpeechIntent()
+            return
+        }
         val msg = when (code) {
             android.speech.SpeechRecognizer.ERROR_NO_MATCH,
             android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Sizi duyamadım, tekrar deneyin."

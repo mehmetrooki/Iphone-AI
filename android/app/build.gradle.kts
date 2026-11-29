@@ -11,8 +11,8 @@ android {
         applicationId = "com.sesliasistan.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 8
+        versionName = "1.0.8"
     }
 
     buildTypes {
