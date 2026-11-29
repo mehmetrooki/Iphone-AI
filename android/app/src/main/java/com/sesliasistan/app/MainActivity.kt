@@ -257,10 +257,25 @@ class MainActivity : android.app.Activity() {
         setMode(1)
         val r = Recognizer(this)
         r.onRms = { orb.setLevel(((it + 2f) / 12f)) }
-        r.onResult = { alts -> listening = false; orb.setLevel(0f); if (alts.isNotEmpty()) handle(alts[0]) else setMode(0) }
-        r.onError = { listening = false; orb.setLevel(0f); setMode(0) }
+        r.onPartial = { if (it.isNotBlank()) statusView.text = "“$it”" }
+        r.onResult = { alts -> listening = false; orb.setLevel(0f); if (alts.isNotEmpty()) handle(alts[0]) else { setMode(0); botSay("Sizi duyamadım, tekrar deneyin.") } }
+        r.onError = { code -> listening = false; orb.setLevel(0f); setMode(0); onRecError(code) }
         r.once()
         rec = r
+    }
+
+    private fun onRecError(code: Int) {
+        val msg = when (code) {
+            android.speech.SpeechRecognizer.ERROR_NO_MATCH,
+            android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Sizi duyamadım, tekrar deneyin."
+            android.speech.SpeechRecognizer.ERROR_NETWORK,
+            android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Ses tanıma için internet bağlantısı gerekiyor."
+            android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mikrofon izni yok. Ayarlar’dan izin verin."
+            android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Tanıyıcı meşgul, bir saniye sonra tekrar dokunun."
+            android.speech.SpeechRecognizer.ERROR_CLIENT -> "Ses tanıma başlatılamadı. Telefonda Google uygulaması/konuşma hizmeti kurulu ve açık olmalı; Xiaomi’de engellenmiş olabilir."
+            else -> "Ses tanıma hatası (kod $code)."
+        }
+        botSay(msg)
     }
 
     private fun stopListening() { rec?.stop(); listening = false; orb.setLevel(0f); setMode(0) }
